@@ -30,4 +30,7 @@ def update_task(body: TaskSchema , task_id:int ,db:Session = Depends(get_db)):
 
 @Task_Routes.delete("/delete_task/{task_id}" , status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(task_id:int , db:Session = Depends(get_db)):
+
+
+    
     return controller.delete_task(task_id,db)
