@@ -2,10 +2,12 @@ from src.users.dtos import UserSchema , loginSchema
 from sqlalchemy.orm import Session 
 from src.users.models import usermodel
 from pwdlib import PasswordHash
-from fastapi import HTTPException , status
+from fastapi import HTTPException , status , Request
 import jwt
 from datetime import datetime , timedelta
 from src.utils.settings import settings
+from jwt.exceptions import InvalidTokenError
+
 
 password_hash=PasswordHash.recommended()
 
@@ -58,8 +60,64 @@ def login_user(body:loginSchema , db:Session):
 
 
     exp_time=datetime.now() +timedelta(minutes=settings.EXP_TIME)
-    
+
     token= jwt.encode({"_id":user.id , "exp":exp_time} , settings.SECRET_KEY , settings.ALGORITHM)
 
 
     return {"token":token}
+
+
+def is_authenticated(request: Request, db: Session):
+    try:
+        token = request.headers.get("Authorization")
+
+        if not token:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authorization header missing"
+            )
+
+        if not token.startswith("Bearer "):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid authorization header"
+            )
+
+        token = token.split(" ", 1)[1]
+
+        data = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[settings.ALGORITHM]
+        )
+
+        user_id = data.get("_id")
+        exp_time = data.get("exp")
+
+        if exp_time is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token"
+            )
+
+        if datetime.now().timestamp() > exp_time:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token expired"
+            )
+
+        user = db.query(usermodel).filter(usermodel.id == user_id).first()
+
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not found"
+            )
+
+        return user
+
+    except InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token"
+        )
