@@ -12,7 +12,7 @@ Task_Routes=APIRouter(prefix="/tasks")
 
 @Task_Routes.post("/create", response_model= TaskResponseSchema ,status_code=status.HTTP_201_CREATED)
 def create_task(body:TaskSchema, db:Session = Depends(get_db),user = Depends(is_authenticated)):
-    return controller.create_task(body,db)
+    return controller.create_task(body,db,user)
 
 
 @Task_Routes.get("/all_taks", response_model=list[TaskResponseSchema] ,status_code=status.HTTP_200_OK)
