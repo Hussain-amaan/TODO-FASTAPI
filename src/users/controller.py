@@ -2,11 +2,12 @@ from src.users.dtos import UserSchema , loginSchema
 from sqlalchemy.orm import Session 
 from src.users.models import usermodel
 from pwdlib import PasswordHash
-from fastapi import HTTPException , status , Request
+from fastapi import HTTPException , status , Request , background_tasks
 import jwt
 from datetime import datetime , timedelta
 from src.utils.settings import settings
 from jwt.exceptions import InvalidTokenError
+from src.utils.mail import send_email
 
 
 password_hash=PasswordHash.recommended()
@@ -18,7 +19,7 @@ def get_password_hash(password):
 def verify_password(plain_password , hashed_password):
     return password_hash.verify( plain_password , hashed_password)
 
-def register(body: UserSchema , db:Session):
+async def register(body: UserSchema , db:Session , bg_task:background_tasks):
 
     is_user = db.query(usermodel).filter(usermodel.username == body.username).first()
 
@@ -40,9 +41,13 @@ def register(body: UserSchema , db:Session):
     )
 
 
+
+
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+
+    bg_task.add_task(send_email, [new_user.email])
 
 
     return new_user

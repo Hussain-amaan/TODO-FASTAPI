@@ -17,7 +17,7 @@ def create_task(body:TaskSchema, db:Session = Depends(get_db),user = Depends(is_
 
 @Task_Routes.get("/all_taks", response_model=list[TaskResponseSchema] ,status_code=status.HTTP_200_OK)
 def get_all_task(db:Session = Depends(get_db),user = Depends(is_authenticated)):
-    return controller.get_tasks(db)
+    return controller.get_tasks(db , user)
 
 
 @Task_Routes.get("/one_task/{task_id}",response_model= TaskResponseSchema , status_code=status.HTTP_200_OK)
@@ -28,11 +28,11 @@ def get_one_task(task_id: int , db:Session = Depends(get_db),user = Depends(is_a
 
 @Task_Routes.put("/update_task/{task_id}" ,response_model= TaskResponseSchema ,  status_code=status.HTTP_201_CREATED)
 def update_task(body: TaskSchema , task_id:int ,db:Session = Depends(get_db),user = Depends(is_authenticated)):
-    return controller.update_task(body , task_id , db )
+    return controller.update_task(body , task_id , db , user )
 
 
 
 @Task_Routes.delete("/delete_task/{task_id}" , status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(task_id:int , db:Session = Depends(get_db),user = Depends(is_authenticated)):
 
-    return controller.delete_task(task_id,db)
+    return controller.delete_task(task_id,db , user)
